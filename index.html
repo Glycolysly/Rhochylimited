@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <meta name="description" content="登录页面">
+    <title>登录</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/crypto-js/4.1.1/crypto-js.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background-size: cover;
+            background-color: #f0f0f0;
+                background-image: url("images/spy.png");
+            background-position: center;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+        }
+        .login-container {
+            background-color: rgba(255, 255, 255, 0.8); /* 80% 透明度的白色背景 */
+            padding: 40px;  /* 增加内边距 */
+            border-radius: 10px;  /* 增加圆角 */
+            backdrop-filter: blur(5px); /* 添加模糊效果使背景更美观 */
+            -webkit-backdrop-filter: blur(5px); /* Safari 支持 */
+            box-shadow: 0 0 15px rgba(0, 0, 0, 0.15);  /* 增强阴影效果 */
+            width: 420px;       /* 固定容器宽度，保证元素一致 */
+            max-width: 90vw;    /* 响应式：在窄屏时减小 */
+            box-sizing: border-box;
+        }
+        .login-container h2 {
+            margin-bottom: 30px;
+            font-size: 28px;  /* 增大标题字体 */
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+        }
+        .login-container form {
+            width: 100%;
+            margin: 0 auto;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch; /* so children fill width */
+            box-sizing: border-box;
+        }
+
+        .login-container input[type="text"],
+        .login-container input[type="password"] {
+            width: 100%;
+            padding: 12px;  /* 增加输入框内边距 */
+            margin: 15px 0;  /* 增加上下间距 */
+            border: 1px solid #ccc;
+            border-radius: 5px;  /* 增加圆角 */
+            font-size: 16px;  /* 增大字体 */
+            box-sizing: border-box;
+        }
+        .login-container button {
+            width: 100%;
+            padding: 12px;  /* 增加按钮内边距 */
+            background-color: #28a745;
+            color: white;
+            border: none;
+            border-radius: 5px;  /* 增加圆角 */
+            cursor: pointer;
+            font-size: 16px;  /* 增大字体 */
+            margin-top: 10px;  /* 增加顶部间距 */
+            box-sizing: border-box;
+            align-self: center; /* 确保按钮按容器对齐 */
+            max-width: 100%;
+        }
+        .login-container button:hover {
+            background-color: #218838;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-container">
+        <h2>登录</h2>
+        <form id="loginForm" onsubmit="return submitForm(event)">
+            <input type="text" name="username" placeholder="用户名" required>
+            <input type="password" name="password" placeholder="密码" required>
+            <button type="submit">登录</button>
+        </form>
+        <div id="result" style="margin-top: 20px;"></div>
+        <p style="text-align:center;margin-top:12px"><a href="python_backend/register.html">没有账号？去注册</a></p>
+    </div>
+    <script>
+        // 记录上次提交时间
+        let lastSubmitTime = 0;
+        
+        async function submitForm(event) {
+            event.preventDefault();
+            
+            // 检查是否到达5秒间隔
+            const now = Date.now();
+            const timeSinceLastSubmit = now - lastSubmitTime;
+            
+            if (timeSinceLastSubmit < 5000) {
+                document.getElementById('result').innerHTML = `
+                    <p style="color: red;">请等待 ${Math.ceil((5000 - timeSinceLastSubmit) / 1000)} 秒后再次提交</p>
+                `;
+                return false;
+            }
+            
+            lastSubmitTime = now;
+            const form = event.target;
+            const formData = new FormData(form);
+            
+            try {
+                const response = await fetch('http://localhost:5000/login', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                const data = await response.json();
+                
+                if (data.status === 'success') {
+                    // 后端返回 redirect 字段，跳转到目标页面
+                    const redirect = data.redirect || 'Game/index.html';
+                    window.location.href = redirect;
+                } else {
+                    const msg = data.message || '请求发送失败，请稍后重试';
+                    document.getElementById('result').innerHTML = `
+                        <p style="color: red;">${msg}</p>
+                    `;
+                }
+            } catch (error) {
+                document.getElementById('result').innerHTML = `
+                    <p style="color: red;">错误：${error.message}</p>
+                `;
+            }
+            
+            return false;
+        }
+    </script>
+    <script>
+
+    </script>
+</body>
+</html>

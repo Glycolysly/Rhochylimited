@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+	<meta charset="utf-8" />
+	<meta name="viewport" content="width=device-width,initial-scale=1" />
+	<title>小游戏集合</title>
+	<style>
+		:root{--accent:#06b6d4;--muted:#94a3b8}
+		html,body{height:100%;margin:0;font-family:Inter,Segoe UI,Roboto,'Helvetica Neue',Arial;color:#e6eef6}
+		body{background:#061421;overflow:hidden}
+		/* 背景画布 */
+		canvas#bgCanvas{position:fixed;inset:0;width:100%;height:100%;z-index:0;display:block}
+
+		/* 前景容器 */
+		.wrap{position:relative;z-index:1;min-height:100%;display:flex;align-items:center;justify-content:center;padding:40px}
+		.panel{width:1100px;max-width:95%;background:linear-gradient(180deg,rgba(255,255,255,0.03),rgba(255,255,255,0.02));border-radius:12px;padding:28px;box-shadow:0 8px 40px rgba(2,6,23,0.6)}
+		.panel h1{margin:0 0 8px;font-size:26px}
+		.panel p{margin:0 0 18px;color:var(--muted)}
+
+		/* 游戏卡片网格 */
+		.grid{display:grid;grid-template-columns:repeat(2,1fr);gap:16px}
+		.game-card{display:block;height:220px;border-radius:10px;overflow:hidden;position:relative;text-decoration:none;color:inherit;box-shadow:0 4px 20px rgba(2,6,23,0.5);transition:transform .14s ease,box-shadow .14s}
+		.game-card:hover{transform:translateY(-6px);box-shadow:0 10px 30px rgba(2,6,23,0.6)}
+		.game-thumb{position:absolute;inset:0;background-size:cover;background-position:center;filter:brightness(.85)}
+		/* 每个卡片的渐变叠加（透明度 70%） */
+		.game-card.g1 .game-thumb{background-size: cover;background-image:linear-gradient(rgba(6,182,212,0.5),rgba(59,130,246,0.7)),url('Images/Game1.jpg')}
+		.game-card.g2 .game-thumb{background-size: cover;background-image:linear-gradient(rgba(249,115,22,0.5),rgba(244,63,94,0.7)),url('Images/Game2.jpg')}
+		.game-card.g3 .game-thumb{background-size: cover;background-image:linear-gradient(rgba(139,92,246,0.5),rgba(6,182,212,0.7)),url('Images/Game3.jpg')}
+		.game-card.g4 .game-thumb{background-size: cover;background-image:linear-gradient(rgba(16,185,129,0.5),rgba(6,182,212,0.7)),url('Images/Game4.jpg')}
+		.game-overlay{position:absolute;inset:0;background:linear-gradient(180deg,rgba(2,6,23,0.0),rgba(2,6,23,0.6));display:flex;align-items:flex-end;padding:16px}
+		.game-title{font-weight:700;font-size:18px}
+		.game-sub{font-size:13px;color:var(--muted);margin-top:6px}
+
+		.footer{margin-top:12px;color:var(--muted);font-size:13px}
+		@media (max-width:720px){.grid{grid-template-columns:1fr}.game-card{height:180px}}
+	</style>
+	</head>
+<body>
+	<canvas id="bgCanvas"></canvas>
+	<div class="wrap">
+		<div class="panel">
+			<h1>小游戏集合</h1>
+			<p>点击下方任意卡片进入对应的小游戏。</p>
+
+			<div class="grid">
+				<a class="game-card g1" href="Game1.html" aria-label="Game1">
+					<div class="game-thumb"></div>
+					<div class="game-overlay"><div>
+						<div class="game-title">Game1 - 跳一跳</div>
+					</div></div>
+				</a>
+
+				<a class="game-card g2" href="Game2.html" aria-label="Game2">
+					<div class="game-thumb"></div>
+					<div class="game-overlay"><div>
+						<div class="game-title">Game2 - 迷宫</div>
+					</div></div>
+				</a>
+
+				<a class="game-card g3" href="Game3.html" aria-label="Game3">
+					<div class="game-thumb"></div>
+					<div class="game-overlay"><div>
+						<div class="game-title">Game3 - 拼图</div>
+					</div></div>
+				</a>
+
+				<a class="game-card g4" href="Game4.html" aria-label="Game4">
+					<div class="game-thumb"></div>
+					<div class="game-overlay"><div>
+						<div class="game-title">Game4 - 记忆</div>
+					</div></div>
+				</a>
+			</div>
+
+			<div class="footer">返回：<a href="../index.html" style="color:var(--accent);text-decoration:none">登录页</a></div>
+		</div>
+	</div>
+
+	<script>
+		// 粒子背景（小球）- 作为背景展示
+		const canvas = document.getElementById('bgCanvas');
+		const ctx = canvas.getContext('2d');
+		const DPR = window.devicePixelRatio || 1;
+		let W = 0, H = 0;
+		const pts = [];
+
+		function resize(){
+			W = Math.max(320, innerWidth);
+			H = Math.max(240, innerHeight);
+			canvas.style.width = W + 'px';
+			canvas.style.height = H + 'px';
+			canvas.width = W * DPR;
+			canvas.height = H * DPR;
+			ctx.setTransform(DPR,0,0,DPR,0,0);
+		}
+
+		function makePts(n=40){
+			pts.length = 0;
+			for(let i=0;i<n;i++) pts.push({
+				x: Math.random()*W,
+				y: Math.random()*H,
+				vx:(Math.random()-0.5)*0.6,
+				vy:(Math.random()-0.5)*0.6,
+				r: 2 + Math.random()*4
+			});
+		}
+
+		function render(){
+			ctx.clearRect(0,0,W,H);
+			// 背景色渐变
+			const g = ctx.createLinearGradient(0,0,0,H);
+			g.addColorStop(0,'#071029'); g.addColorStop(1,'#061421');
+			ctx.fillStyle = g; ctx.fillRect(0,0,W,H);
+
+			// 绘制点与连线
+			for(const p of pts){
+				p.x += p.vx; p.y += p.vy;
+				if(p.x < -10) p.x = W+10; if(p.x > W+10) p.x = -10;
+				if(p.y < -10) p.y = H+10; if(p.y > H+10) p.y = -10;
+				const grd = ctx.createRadialGradient(p.x,p.y,0,p.x,p.y,p.r*4);
+				grd.addColorStop(0,'rgba(6,182,212,0.9)');
+				grd.addColorStop(1,'rgba(6,182,212,0.02)');
+				ctx.fillStyle = grd; ctx.beginPath(); ctx.arc(p.x,p.y,p.r,0,Math.PI*2); ctx.fill();
+			}
+
+			ctx.strokeStyle = 'rgba(255,255,255,0.04)'; ctx.lineWidth = 1; ctx.globalCompositeOperation = 'lighter';
+			for(let i=0;i<pts.length;i++){
+				for(let j=i+1;j<pts.length;j++){
+					const a = pts[i], b = pts[j];
+					const dx=a.x-b.x, dy=a.y-b.y; const d2 = dx*dx+dy*dy;
+					if(d2 < 16000){ // ~125px
+						const alpha = 1 - Math.sqrt(d2)/125;
+						ctx.globalAlpha = alpha*0.6;
+						ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+					}
+				}
+			}
+			ctx.globalAlpha = 1; ctx.globalCompositeOperation = 'source-over';
+
+			requestAnimationFrame(render);
+		}
+
+		window.addEventListener('resize', ()=>{ resize(); });
+		resize(); makePts(44); render();
+	</script>
+</body>
+</html>
